@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>잘살아보세 가계부 2026 - Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;900&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; color: #1e293b; letter-spacing: -0.025em; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 1.5rem; border: 1px solid rgba(226, 232, 240, 0.8); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.03); }
+        .nav-btn { transition: all 0.2s ease; position: relative; cursor: pointer; }
+        .nav-btn.active { color: #2563eb; background: #eff6ff; }
+        .nav-btn.active::after { content: ''; position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); width: 16px; height: 4px; background: #2563eb; border-radius: 2px; }
+        .input-focus:focus { outline: none; border-color: #3b82f6; background: white; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="antialiased min-h-screen pb-10">
+    <div class="max-w-6xl mx-auto p-4 md:p-8">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-black text-slate-900 tracking-tighter flex items-center gap-3">
+                    <span class="p-2 bg-blue-600 rounded-2xl shadow-lg">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </span>
+                    잘살아보세 2026 <span class="text-blue-600">Pro</span>
+                </h1>
+                <p id="authStatus" class="text-[10px] font-bold text-slate-400 mt-2 ml-1 uppercase tracking-widest">INITIALIZING...</p>
+            </div>
+            <nav class="glass-card p-1 flex gap-1 bg-white/50 border-slate-200">
+                <button onclick="switchTab('home')" id="navHome" class="nav-btn active px-5 py-2 rounded-xl text-sm font-bold text-slate-600">대시보드</button>
+                <button onclick="switchTab('list')" id="navList" class="nav-btn px-5 py-2 rounded-xl text-sm font-bold text-slate-600">전체내역</button>
+                <button onclick="switchTab('stats')" id="navStats" class="nav-btn px-5 py-2 rounded-xl text-sm font-bold text-slate-600">통계/관리</button>
+            </nav>
+        </header>
+
+        <!-- 상단 요약 카드 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+            <div class="glass-card p-6 border-l-8 border-l-emerald-500">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">TOTAL INCOME</p>
+                <h2 id="totalIncome" class="text-2xl font-black text-slate-800 tracking-tight">0원</h2>
+            </div>
+            <div class="glass-card p-6 border-l-8 border-l-rose-500">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">TOTAL EXPENSE</p>
+                <h2 id="totalExpense" class="text-2xl font-black text-slate-800 tracking-tight">0원</h2>
+            </div>
+            <div class="glass-card p-6 border-l-8 border-l-blue-600 bg-blue-600 text-white">
+                <p class="text-[10px] font-black text-blue-100 uppercase tracking-widest mb-1">BALANCE</p>
+                <h2 id="balance" class="text-2xl font-black tracking-tight">0원</h2>
+            </div>
+        </div>
+
+        <main id="mainContent">
+            <!-- 대시보드 탭 -->
+            <div id="homeView" class="tab-content active space-y-8">
+                <section class="glass-card p-8">
+                    <h3 class="text-lg font-black text-slate-800 mb-6 flex items-center gap-2"><span class="text-blue-600">✍️</span> 신규 기록하기</h3>
+                    <form id="recordForm" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-black text-slate-400 ml-1">1. 구분</label>
+                            <select id="type" class="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 input-focus text-sm font-bold">
+                                <option value="수입">수입 (+)</option>
+                                <option value="유동비">유동비 (-)</option>
+                                <option value="고정비">고정비 (-)</option>
+                                <option value="투자 및 저축">투자 및 저축</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-black text-slate-400 ml-1">2. 일자</label>
+                            <input type="date" id="date" class="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 input-focus text-sm font-bold" required>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-black text-slate-400 ml-1">3. 범주</label>
+                            <select id="category" class="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 input-focus text-sm font-bold">
+                                <option value="식비">식비</option>
+                                <option value="교통비">교통비</option>
+                                <option value="급여">급여</option>
+                                <option value="쇼핑">쇼핑</option>
+                                <option value="문화생활">문화생활</option>
+                                <option value="기타">기타</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-black text-slate-400 ml-1">4. 상세</label>
+                            <input type="text" id="detail" class="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 input-focus text-sm font-bold" placeholder="내용 입력" required>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-black text-slate-400 ml-1">5. 금액</label>
+                            <input type="number" id="amount" class="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 input-focus text-sm font-bold" placeholder="0" required>
+                        </div>
+                        <div class="md:col-span-5 mt-2">
+                            <button type="submit" id="submitBtn" class="w-full bg-blue-600 text-white font-black py-4 rounded-xl shadow-lg disabled:opacity-50" disabled>
+                                <span id="btnText">서버 연결 중...</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <section class="glass-card p-6"><h3 class="text-sm font-black text-emerald-600 mb-4 uppercase tracking-tighter">💰 최근 수입</h3><div id="incomeSummaryList" class="space-y-2"></div></section>
+                    <section class="glass-card p-6"><h3 class="text-sm font-black text-rose-600 mb-4 uppercase tracking-tighter">💸 최근 지출</h3><div id="expenseSummaryList" class="space-y-2"></div></section>
+                </div>
+            </div>
+
+            <!-- 목록 탭 -->
+            <div id="listView" class="tab-content space-y-6">
+                <div class="glass-card p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <h2 class="text-xl font-black text-slate-800">전체 거래 리스트</h2>
+                    <div class="flex gap-2">
+                        <label for="csvFileInput" class="bg-blue-600 text-white px-6 py-2 rounded-xl text-xs font-bold cursor-pointer hover:bg-blue-700 transition-colors">
+                            CSV 가져오기
+                        </label>
+                        <input type="file" id="csvFileInput" class="hidden" accept=".csv" onchange="window.importCSV(event)">
+                        <button onclick="window.exportCSV()" class="bg-slate-800 text-white px-6 py-2 rounded-xl text-xs font-bold">CSV 내보내기</button>
+                    </div>
+                </div>
+                <div class="glass-card overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="p-4 text-[10px] font-black text-slate-400 uppercase">구분</th>
+                                <th class="p-4 text-[10px] font-black text-slate-400 uppercase">일자</th>
+                                <th class="p-4 text-[10px] font-black text-slate-400 uppercase">범주</th>
+                                <th class="p-4 text-[10px] font-black text-slate-400 uppercase">상세</th>
+                                <th class="p-4 text-[10px] font-black text-slate-400 uppercase text-right">금액</th>
+                                <th class="p-4 text-[10px] font-black text-slate-400 uppercase text-center">삭제</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allRecordsTable" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 통계 탭 -->
+            <div id="statsView" class="tab-content space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass-card p-8">
+                        <h3 class="text-lg font-black text-slate-800 mb-8">지출 비중 분석</h3>
+                        <div class="h-[300px]"><canvas id="expenseChart"></canvas></div>
+                    </div>
+                    <div class="glass-card p-8 flex flex-col justify-center items-center text-center">
+                        <h4 id="statCount" class="text-6xl font-black text-slate-800">0</h4>
+                        <p class="text-[10px] font-black text-slate-400 uppercase mb-10 tracking-widest">Total Entries</p>
+                        <button onclick="window.resetAllData()" class="w-full bg-rose-500 text-white font-black py-4 rounded-2xl shadow-lg">데이터 전체 초기화</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 알림창 -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-8 py-4 rounded-3xl opacity-0 transition-all duration-300 font-bold text-sm z-50 pointer-events-none shadow-2xl"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyADHEtKIvZqzqT53Yrfy9edahLAr8EomwU",
+            authDomain: "myselfbank-764c5.firebaseapp.com",
+            projectId: "myselfbank-764c5",
+            storageBucket: "myselfbank-764c5.firebasestorage.app",
+            messagingSenderId: "800086012143",
+            appId: "1:800086012143:web:9701b9896522953332eb1a"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : "well-live-2026-pro";
+
+        let records = [];
+        let currentUser = null;
+        let expenseChart = null;
+        let unsubscribe = null;
+
+        // [인증 로직 수정] 커스텀 토큰 실패 시 익명 로그인으로 폴백
+        const startAuth = async () => {
+            try {
+                let token = null;
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    token = __initial_auth_token;
+                }
+
+                if (token) {
+                    try {
+                        await signInWithCustomToken(auth, token);
+                    } catch (tokenErr) {
+                        console.warn("Custom token failed, falling back to Anonymous:", tokenErr);
+                        await signInAnonymously(auth);
+                    }
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Critical Auth Error:", err);
+                showToast("연결 중 오류 발생");
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('authStatus').textContent = `CONNECTED: ${user.uid.substring(0,8)}`;
+                document.getElementById('submitBtn').disabled = false;
+                document.getElementById('btnText').textContent = "기록 저장하기";
+                setupListener();
+            } else {
+                currentUser = null;
+                document.getElementById('authStatus').textContent = "AUTH REQUIRED";
+                document.getElementById('submitBtn').disabled = true;
+                document.getElementById('btnText').textContent = "연결 대기 중...";
+            }
+        });
+
+        function setupListener() {
+            if (!currentUser) return;
+            if (unsubscribe) unsubscribe();
+            
+            const colRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'records');
+            unsubscribe = onSnapshot(colRef, (snapshot) => {
+                records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                records.sort((a, b) => new Date(b.date) - new Date(a.date) || b.createdAt - a.createdAt);
+                updateUI();
+            }, (err) => {
+                console.error("Snapshot Error:", err);
+                if(err.code === 'permission-denied') {
+                    showToast("접근 권한이 없습니다.");
+                }
+            });
+        }
+
+        function updateUI() {
+            let inc = 0;
+            let exp = 0;
+
+            // [합산 로직] 공백 제거 및 타입 체크 강화
+            records.forEach(r => {
+                const amount = Number(r.amount) || 0;
+                const type = r.type ? r.type.trim() : "";
+                
+                if (type === '수입') {
+                    inc += amount;
+                } else {
+                    // 유동비, 고정비, 투자 및 저축 모두 지출로 합산
+                    exp += amount;
+                }
+            });
+            
+            document.getElementById('totalIncome').textContent = inc.toLocaleString() + '원';
+            document.getElementById('totalExpense').textContent = exp.toLocaleString() + '원';
+            document.getElementById('balance').textContent = (inc - exp).toLocaleString() + '원';
+            document.getElementById('statCount').textContent = records.length;
+
+            renderDashboard();
+            renderList();
+            if (document.getElementById('statsView').classList.contains('active')) renderChart();
+        }
+
+        function renderDashboard() {
+            const incList = document.getElementById('incomeSummaryList');
+            const expList = document.getElementById('expenseSummaryList');
+            const incs = records.filter(r => r.type === '수입').slice(0, 5);
+            const exps = records.filter(r => r.type !== '수입').slice(0, 5);
+            
+            const createRow = (r, isInc) => `
+                <div class="flex justify-between p-3 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                    <div><p class="font-bold text-xs text-slate-700">${r.detail}</p><p class="text-[9px] text-slate-400 font-bold uppercase">${r.category}</p></div>
+                    <p class="font-black text-sm ${isInc ? 'text-emerald-500' : 'text-slate-800'}">${isInc?'+':'-'}${Number(r.amount).toLocaleString()}</p>
+                </div>`;
+            
+            incList.innerHTML = incs.map(r => createRow(r, true)).join('') || '<p class="text-center py-4 text-slate-300 text-[10px] font-black uppercase">No Income</p>';
+            expList.innerHTML = exps.map(r => createRow(r, false)).join('') || '<p class="text-center py-4 text-slate-300 text-[10px] font-black uppercase">No Expense</p>';
+        }
+
+        function renderList() {
+            document.getElementById('allRecordsTable').innerHTML = records.map(r => `
+                <tr>
+                    <td class="p-4 text-xs font-black ${r.type === '수입' ? 'text-emerald-600' : 'text-slate-500'}">${r.type}</td>
+                    <td class="p-4 text-xs font-bold text-slate-400">${r.date}</td>
+                    <td class="p-4 text-xs font-bold text-slate-600">${r.category}</td>
+                    <td class="p-4 text-xs font-black text-slate-800">${r.detail}</td>
+                    <td class="p-4 text-right font-black text-slate-900 text-sm">${Number(r.amount).toLocaleString()}원</td>
+                    <td class="p-4 text-center"><button onclick="window.deleteRecord('${r.id}')" class="text-rose-500 font-bold hover:scale-110 transition-transform">삭제</button></td>
+                </tr>`).join('');
+        }
+
+        function renderChart() {
+            const canvas = document.getElementById('expenseChart');
+            if (!canvas) return;
+            const expenses = records.filter(r => r.type !== '수입');
+            const catMap = {};
+            expenses.forEach(r => catMap[r.category] = (catMap[r.category] || 0) + Number(r.amount));
+            
+            if (expenseChart) expenseChart.destroy();
+            expenseChart = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(catMap),
+                    datasets: [{ data: Object.values(catMap), backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'], borderWidth: 0 }]
+                },
+                options: { 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, font: { weight: 'bold', size: 11 } } } 
+                    }, 
+                    cutout: '70%' 
+                }
+            });
+        }
+
+        document.getElementById('recordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const data = {
+                type: document.getElementById('type').value,
+                date: document.getElementById('date').value,
+                category: document.getElementById('category').value,
+                detail: document.getElementById('detail').value,
+                amount: Number(document.getElementById('amount').value),
+                createdAt: Date.now()
+            };
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'records'), data);
+                e.target.reset();
+                document.getElementById('date').valueAsDate = new Date();
+                showToast("저장 완료 ✨");
+            } catch (err) { showToast("저장 실패"); }
+        });
+
+        window.deleteRecord = async (id) => {
+            if (!currentUser || !confirm("정말로 삭제하시겠습니까?")) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'records', id));
+                showToast("삭제되었습니다.");
+            } catch (err) { showToast("삭제 실패"); }
+        };
+
+        window.exportCSV = () => {
+            if (records.length === 0) return;
+            const csv = "구분,일자,범주,상세,금액\n" + records.map(r => `${r.type},${r.date},${r.category},${r.detail},${r.amount}`).join('\n');
+            const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `잘살아보세_2026_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        };
+
+        window.importCSV = (event) => {
+            const file = event.target.files[0];
+            if (!file || !currentUser) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const rows = e.target.result.split('\n').map(r => r.trim()).filter(r => r.length > 0);
+                    const dataRows = rows.slice(1);
+                    const batch = writeBatch(db);
+                    const colRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'records');
+                    
+                    dataRows.forEach(row => {
+                        const parts = row.split(',');
+                        if (parts.length >= 3) {
+                            batch.set(doc(colRef), {
+                                type: parts[0]?.trim() || "기타",
+                                date: parts[1]?.trim() || new Date().toISOString().slice(0,10),
+                                category: parts[2]?.trim() || "기타",
+                                detail: parts[3]?.trim() || "",
+                                amount: Number(parts[4]) || 0,
+                                createdAt: Date.now()
+                            });
+                        }
+                    });
+                    await batch.commit();
+                    showToast("데이터를 성공적으로 가져왔습니다.");
+                } catch(err) { showToast("가져오기 실패"); }
+                event.target.value = "";
+            };
+            reader.readAsText(file);
+        };
+
+        window.resetAllData = async () => {
+            if (!currentUser || !confirm("모든 데이터를 영구적으로 삭제하시겠습니까?")) return;
+            try {
+                const snapshot = await getDocs(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'records'));
+                const batch = writeBatch(db);
+                snapshot.docs.forEach(d => batch.delete(d.ref));
+                await batch.commit();
+                showToast("초기화 완료");
+            } catch (err) { showToast("초기화 실패"); }
+        };
+
+        window.switchTab = (tab) => {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tab + 'View').classList.add('active');
+            document.getElementById('nav' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+            if (tab === 'stats') renderChart();
+        };
+
+        function showToast(m) { 
+            const t = document.getElementById('toast'); 
+            t.textContent = m; 
+            t.style.opacity = '1'; 
+            setTimeout(() => t.style.opacity = '0', 3000); 
+        }
+
+        document.getElementById('date').valueAsDate = new Date();
+        startAuth();
+    </script>
+</body>
+</html>
